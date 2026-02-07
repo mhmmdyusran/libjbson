@@ -1,7 +1,7 @@
 # libjbson
 
 <p align="center">
-  <strong>Bidirectional JSON ⇄ BSON Conversion Library</strong>
+  <strong>🔄 Bidirectional JSON ⇄ BSON Conversion Library</strong>
 </p>
 
 <p align="center">
@@ -16,91 +16,101 @@
 ## ✨ Features
 
 - **Pure C11 Core** — No external dependencies, maximum portability
-- **C++20 Wrapper** — Modern ergonomic API with RAII and `Result<T>` type
+- **C++20 Wrapper** — Modern API with RAII and `Result<T>` type
 - **Bidirectional** — JSON → BSON and BSON → JSON conversion
-- **Error Codes** — No exceptions, explicit error handling
-- **Memory Safe** — Heap allocation with caller-managed cleanup
-- **Custom Allocators** — Plug in your own memory management
-- **Extended JSON** — Full support for BSON-specific types (ObjectId, Date, Binary, etc.)
-
----
-
-## 📦 Installation
-
-### Build from Source
-
-```bash
-# Clone repository
-git clone https://github.com/mhmmdyusran/libjbson.git
-cd libjbson
-
-# Build
-make all
-
-# Run tests
-make run-tests
-```
-
-### Output Files
-
-| File                     | Description              |
-| ------------------------ | ------------------------ |
-| `build/lib/libjbson.a`   | Static library           |
-| `build/lib/libjbson.dll` | Shared library (Windows) |
-| `build/lib/libjbson.so`  | Shared library (Linux)   |
+- **Memory Safe** — Heap allocation with explicit cleanup
+- **Extended JSON** — Full support for BSON-specific types
 
 ---
 
 ## 🚀 Quick Start
 
-### C API
+### C Example
 
 ```c
 #include <jbson/jbson.h>
 
 int main(void) {
     // JSON → BSON
-    jbson_result_t bson = jbson_json_to_bson("{\"name\": \"Alice\", \"age\": 30}", 0, NULL);
+    jbson_result_t bson = jbson_json_to_bson("{\"name\": \"Alice\"}", 0, NULL);
     if (bson.error == JBSON_OK) {
         printf("BSON size: %zu bytes\n", bson.size);
-
-        // BSON → JSON
-        jbson_result_t json = jbson_bson_to_json(bson.data, bson.size, NULL);
-        if (json.error == JBSON_OK) {
-            printf("JSON: %s\n", (char*)json.data);
-            jbson_free(json.data);
-        }
-
         jbson_free(bson.data);
     }
     return 0;
 }
 ```
 
-### C++20 API
+### C++20 Example
 
 ```cpp
 #include <jbson/jbson.hpp>
 
 int main() {
-    // JSON → BSON with Result type
-    auto bson = jbson::json_to_bson(R"({"name": "Bob", "age": 25})");
-    if (!bson) {
-        std::cerr << "Error: " << bson.error().message() << '\n';
-        return 1;
+    auto bson = jbson::json_to_bson(R"({"name": "Bob"})");
+    if (bson) {
+        std::cout << "Size: " << bson->size() << " bytes\n";
     }
-
-    std::cout << "BSON size: " << bson->size() << " bytes\n";
-
-    // BSON → JSON with pretty printing
-    auto json = jbson::bson_to_json(bson->span(), {.pretty_print = true});
-    if (json) {
-        std::cout << json->as_string() << '\n';
-    }
-
-    return 0;  // Memory automatically freed (RAII)
+    return 0;  // Memory auto-freed (RAII)
 }
 ```
+
+---
+
+## 📦 Building
+
+You can build libjbson using either **Makefile** or **CMake**.
+
+### Option 1: Makefile (Recommended)
+
+```bash
+# Build all
+make all
+
+# Build and run tests
+make run-tests
+
+# Available targets
+make lib        # Build libraries only
+make tests      # Build tests only
+make examples   # Build examples only
+make clean      # Clean build
+make help       # Show all targets
+```
+
+**Output:**
+| File | Description |
+|------|-------------|
+| `build/lib/libjbson.a` | Static library |
+| `build/lib/libjbson.dll` | Shared library (Windows) |
+| `build/bin/test_*.exe` | Test executables |
+| `build/bin/basic_usage.exe` | C example |
+| `build/bin/cpp_example.exe` | C++ example |
+
+### Option 2: CMake
+
+```bash
+# Configure
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+
+# Build
+cmake --build build
+
+# Run tests
+ctest --test-dir build --output-on-failure
+
+# Install (optional)
+cmake --install build --prefix /usr/local
+```
+
+**CMake Options:**
+| Option | Default | Description |
+|--------|---------|-------------|
+| `JBSON_BUILD_SHARED` | ON | Build shared library |
+| `JBSON_BUILD_STATIC` | ON | Build static library |
+| `JBSON_BUILD_TESTS` | ON | Build unit tests |
+| `JBSON_BUILD_EXAMPLES` | ON | Build examples |
+| `JBSON_ENABLE_CXX` | ON | Enable C++20 wrapper |
 
 ---
 
@@ -108,13 +118,25 @@ int main() {
 
 ### Core Functions
 
-| Function                | Description                          |
-| ----------------------- | ------------------------------------ |
-| `jbson_json_to_bson()`  | Convert JSON string to BSON document |
-| `jbson_bson_to_json()`  | Convert BSON document to JSON string |
-| `jbson_validate_json()` | Validate JSON syntax                 |
-| `jbson_validate_bson()` | Validate BSON structure              |
-| `jbson_free()`          | Free allocated memory                |
+```c
+// Convert JSON string to BSON document
+jbson_result_t jbson_json_to_bson(const char* json, size_t len, const jbson_json_options_t* opts);
+
+// Convert BSON document to JSON string
+jbson_result_t jbson_bson_to_json(const uint8_t* bson, size_t len, const jbson_bson_options_t* opts);
+
+// Validate JSON syntax
+jbson_error_t jbson_validate_json(const char* json, size_t len, size_t* error_offset);
+
+// Validate BSON structure
+jbson_error_t jbson_validate_bson(const uint8_t* bson, size_t len, size_t* error_offset);
+
+// Free allocated memory
+void jbson_free(void* ptr);
+
+// Get library version
+const char* jbson_version(void);
+```
 
 ### Result Structure
 
@@ -127,82 +149,46 @@ typedef struct jbson_result {
 } jbson_result_t;
 ```
 
+### Error Codes
+
+| Error | Description |
+|-------|-------------|
+| `JBSON_OK` | Success |
+| `JBSON_ERR_NOMEM` | Memory allocation failed |
+| `JBSON_ERR_JSON_INVALID` | Invalid JSON syntax |
+| `JBSON_ERR_JSON_UNTERMINATED` | Unterminated string |
+| `JBSON_ERR_JSON_DEPTH` | Nesting too deep |
+| `JBSON_ERR_BSON_INVALID` | Invalid BSON structure |
+| `JBSON_ERR_BSON_TRUNCATED` | Truncated BSON data |
+
 ### Conversion Options
 
-#### JSON to BSON Options
-
 ```c
+// JSON → BSON options
 jbson_json_options_t opts = jbson_json_options_default();
 opts.max_depth = 64;              // Max nesting depth
 opts.allow_comments = true;       // Allow // and /* */ comments
 opts.allow_trailing_comma = true; // Allow trailing commas
-```
 
-#### BSON to JSON Options
-
-```c
+// BSON → JSON options
 jbson_bson_options_t opts = jbson_bson_options_default();
-opts.pretty_print = true;   // Enable pretty printing
-opts.indent_size = 4;       // Spaces per indent level
-opts.relaxed_mode = true;   // Use relaxed Extended JSON
+opts.pretty_print = true;         // Enable pretty printing
+opts.indent_size = 4;             // Spaces per indent
 ```
 
 ---
 
 ## 🔄 Type Mapping
 
-| JSON Type      | BSON Type                    | Notes                |
-| -------------- | ---------------------------- | -------------------- |
-| `null`         | Null (0x0A)                  |                      |
-| `true`/`false` | Boolean (0x08)               |                      |
-| integer        | Int32 (0x10) or Int64 (0x12) | Based on value range |
-| float          | Double (0x01)                | IEEE 754             |
-| `"string"`     | String (0x02)                | UTF-8 encoded        |
-| `[array]`      | Array (0x04)                 |                      |
-| `{object}`     | Document (0x03)              |                      |
-
-### Extended JSON (BSON → JSON)
-
-BSON-specific types are converted to Extended JSON format:
-
-```json
-{
-  "$oid": "507f1f77bcf86cd799439011",
-  "$date": { "$numberLong": "1234567890000" },
-  "$binary": { "base64": "...", "subType": "00" }
-}
-```
-
----
-
-## 🛠️ Build Options
-
-### Makefile Targets
-
-```bash
-make all        # Build library + tests + examples
-make lib        # Build static and shared libraries
-make static     # Build static library only
-make shared     # Build shared library only
-make tests      # Build test executables
-make examples   # Build example programs
-make run-tests  # Build and run all tests
-make clean      # Remove build directory
-make help       # Show available targets
-```
-
-### Using in Your Project
-
-```makefile
-# Your project's Makefile
-CC = gcc
-CFLAGS = -std=c11 -Wall -O2
-INCLUDES = -I./libjbson/include
-LIBS = -L./libjbson/build/lib -ljbson
-
-myapp: main.c
-	$(CC) $(CFLAGS) $(INCLUDES) main.c $(LIBS) -o myapp
-```
+| JSON | BSON | Type Code |
+|------|------|-----------|
+| `null` | Null | 0x0A |
+| `true`/`false` | Boolean | 0x08 |
+| integer | Int32/Int64 | 0x10/0x12 |
+| float | Double | 0x01 |
+| `"string"` | String | 0x02 |
+| `[array]` | Array | 0x04 |
+| `{object}` | Document | 0x03 |
 
 ---
 
@@ -216,17 +202,17 @@ libjbson/
 │   ├── jbson_error.h    # Error codes
 │   └── jbson.hpp        # C++20 wrapper
 ├── src/
-│   ├── jbson.c          # Main API implementation
+│   ├── jbson.c          # API implementation
 │   └── core/
-│       ├── json_parser.c   # JSON tokenizer & parser
-│       ├── bson_parser.c   # BSON decoder & JSON generator
-│       ├── jbson_mem.c     # Memory management
-│       └── jbson_error.c   # Error handling
+│       ├── json_parser.c   # JSON → BSON
+│       ├── bson_parser.c   # BSON → JSON
+│       └── jbson_mem.c     # Memory management
 ├── tests/               # Unit tests
 ├── examples/            # Usage examples
-├── Makefile             # Build system
-├── LICENSE              # MIT License
-└── README.md            # This file
+├── docs/                # Documentation
+├── Makefile             # Make build system
+├── CMakeLists.txt       # CMake build system
+└── README.md
 ```
 
 ---
@@ -234,49 +220,38 @@ libjbson/
 ## 🧪 Testing
 
 ```bash
-# Build and run all tests
+# Using Makefile
 make run-tests
 
+# Using CMake
+ctest --test-dir build
+
 # Expected output:
-# JSON to BSON Tests:      9/9 passed
-# BSON to JSON Tests:      7/7 passed
-# Roundtrip Tests:        10/10 passed
-# C++ Wrapper Tests:       9/9 passed
-# ========================================
+# JSON to BSON Tests:   9/9 passed
+# BSON to JSON Tests:   7/7 passed
+# Roundtrip Tests:     10/10 passed
+# C++ Wrapper Tests:    9/9 passed
 # All tests passed!
 ```
 
 ---
 
-## 📝 Examples
+## 📚 Documentation
 
-See the `examples/` directory for complete examples:
+Complete API documentation is available in the `docs/` folder:
 
-- **basic_usage.c** — C API demonstration
-- **cpp_example.cpp** — C++20 API demonstration
+- [API Reference](docs/API.md) - Complete function reference
+- [Examples](examples/) - Usage examples in C and C++
+- [BSON Specification](https://bsonspec.org/spec.html) - Official BSON spec
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## 📚 References
-
-- [BSON Specification](https://bsonspec.org/spec.html)
-- [Extended JSON Specification](https://github.com/mongodb/specifications/blob/master/source/extended-json.rst)
-- [JSON Specification](https://www.json.org/)
+MIT License - see [LICENSE](LICENSE)
